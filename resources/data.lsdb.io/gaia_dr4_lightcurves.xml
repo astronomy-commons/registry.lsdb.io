@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<ri:Resource xmlns=""
+    xmlns:ri="http://www.ivoa.net/xml/RegistryInterface/v1.0"
+    xmlns:vg="http://www.ivoa.net/xml/VORegistry/v1.0"
+    xmlns:vr="http://www.ivoa.net/xml/VOResource/v1.0"
+    xmlns:vs="http://www.ivoa.net/xml/VODataService/v1.1"
+    xmlns:xs="http://www.ivoa.net/xml/SIA/v1.1"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:stc="http://www.ivoa.net/xml/STC/stc-v1.30.xsd"
+    xmlns:xlink="http://www.w3.org/1999/xlink"
+    created="2026-12-03T18:03:51Z"
+    status="active"
+    updated="2026-12-03T18:03:51Z"
+    xsi:type="vs:CatalogService"
+    xsi:schemaLocation="http://www.ivoa.net/xml/VOResource/v1.0 http://www.ivoa.net/xml/VOResource/v1.0 http://www.ivoa.net/xml/VODataService/v1.1 http://www.ivoa.net/xml/VODataService/v1.1 http://www.ivoa.net/xml/SIA/v1.1 http://www.ivoa.net/xml/SIA/v1.1">
+    <title>LINCC Frameworks - UW/Epyc - Gaia DR4 Lightcurves</title>
+    <shortName>gaia_dr4_lightcu</shortName>
+    <identifier>ivo://data.lsdb/uw/gaia_dr4_lightcurves</identifier>
+    <curation>
+        <publisher ivo-id="ivo://data.lsdb">LINCC Frameworks</publisher>
+        <creator>
+            <name>LINCC Frameworks</name>
+            <logo>https://github.com/astronomy-commons/lsdb/blob/main/docs/lincc-logo.png?raw=true</logo>
+        </creator>
+        <date role="Created">2026-12-03T00:59:00Z</date>
+        <contact>
+            <name>LINCC Frameworks Admins</name>
+            <email>delucchi@andrew.cmu.edu</email>
+        </contact>
+    </curation>
+    <content>
+        <subject>surveys</subject>
+        <description>Gaia Data Release 4 epoch photometry (EPOCH_PHOTOMETRY table: G, BP and RP photometry of every transit) from the European Space Agency (ESA) Gaia mission, released on 2 December 2026. The ESA table has one row per transit (121,845,163,512 rows). Here it is regrouped into one row per source: 2,751,275,248 sources with source_id, ra, dec and the nested column lightcurve, which holds one entry per transit with every other column of the ESA table (34 sub-columns). The fixed-length arrays phot_ccd_proc_flags (12 elements) and xp_ccd_info_flags (2 elements) are written element by element as phot_ccd_proc_flags_0 to phot_ccd_proc_flags_11, xp_ccd_info_flags_0 and xp_ccd_info_flags_1. The table covers the all-source list, so some of its sources are not in gaia_source. ra and dec were copied from all_source_astrometry by source_id. Converted to HATS from the ESA bulk Parquet files, with a 10 arcsec margin and an index on source_id.</description>
+        <referenceURL>https://www.cosmos.esa.int/web/gaia/dr4</referenceURL>
+        <type>Archive</type>
+        <contentLevel>Research</contentLevel>
+    </content>
+    <capability standardID="ivo://ivoa.net/std/hats#hats-1.0">
+        <interface role="std" version="1.0" xsi:type="vs:ParamHTTP">
+            <accessURL>https://data.lsdb.io/hats/gaia_dr4_epoch_photometry</accessURL>
+        </interface>
+    </capability>
+    <coverage>
+        <waveband>Optical</waveband>
+    </coverage>
+</ri:Resource>
