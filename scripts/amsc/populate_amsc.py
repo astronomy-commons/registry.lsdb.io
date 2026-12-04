@@ -10,7 +10,8 @@ Each catalog is registered under the data.lsdb.io source entry and its data.lsdb
                 ├── <margin dir>      artifact             one per margin
                 └── <index dir>       artifact             one per index
 
-Existing entities are skipped, or updated with --update. See scripts/amsc/README.md for setup and usage.
+Existing entities are skipped, or updated with --update. Entities of catalogs, margins and indexes that are
+no longer on data.lsdb.io are deleted with --prune. See scripts/amsc/README.md for setup and usage.
 """
 
 import argparse
@@ -27,6 +28,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import quote, urljoin, urlparse
 
+from amsc_api_autogen.api.catalog import search_catalog_search_catalog_get as search_api
 from amsc_api_autogen.models import (
     Artifact,
     ArtifactCollection,
@@ -36,6 +38,7 @@ from amsc_api_autogen.models import (
 )
 from amsc_client import Client
 from amsc_client.core.exceptions import AmscError, NotFoundError
+from amsc_client.core.utils import handle_detailed_response
 
 HOST = "data.lsdb.io"
 SOURCE = "uw"
@@ -175,10 +178,11 @@ def read_tables(catalog: Catalog) -> Catalog:
     return catalog
 
 
-def source_entity() -> ScientificWork:
+def source_entity(parent_fqn: str) -> ScientificWork:
     """Return the scientificWork of the data.lsdb.io source."""
     return ScientificWork(
         type_=EntityTypeEnum.SCIENTIFICWORK,
+        parent_fqn=parent_fqn,
         name=SOURCE,
         display_name=HOST,
         description=f"HATS catalogs hosted on {HOST}, at the University of Washington.",
@@ -248,13 +252,14 @@ def child_fqn(parent: str, name: str) -> str:
 
 
 class Registrar:
-    """Create entities with amsc-client, skipping or updating the ones that exist."""
+    """Create entities with amsc-client, skipping or updating the ones that exist, and prune the rest."""
 
     def __init__(self, client: Client, catalog_fqn: str, update: bool):
         self.client = client
         self.catalog_fqn = catalog_fqn
         self.update = update
         self.counts = Counter()
+        self.saved = set()
 
     def exists(self, fqn: str) -> bool:
         """Return whether an entity exists."""
@@ -264,9 +269,11 @@ class Registrar:
             return False
         return True
 
-    def save(self, fqn: str, entity_type: CreateEntityTypeEnum, entity) -> None:
-        """Create an entity, or update it if it exists and updating is on."""
+    def save(self, entity: ScientificWork | ArtifactCollection | Artifact) -> str:
+        """Create an entity, or update it if it exists and updating is on. Return its FQN."""
+        fqn = child_fqn(entity.parent_fqn, entity.name)
         if not self.exists(fqn):
+            entity_type = CreateEntityTypeEnum(entity.type_.value)
             self.client.catalog.create(self.catalog_fqn, entity_type, entity)
             action = "create"
         elif self.update:
@@ -275,38 +282,22 @@ class Registrar:
         else:
             action = "exists"
         self.counts[action] += 1
+        self.saved.add(fqn)
         print(f"  {action:7} {fqn}")
-
-    def register_source(self) -> str:
-        """Register the data.lsdb.io source, and return its FQN."""
-        fqn = child_fqn(self.catalog_fqn, SOURCE)
-        self.save(fqn, CreateEntityTypeEnum.SCIENTIFICWORK, source_entity())
         return fqn
 
-    def register_folder(self, folder: str, titles: list[str], source_fqn: str) -> str:
-        """Register a folder under the source, and return its FQN."""
-        fqn = child_fqn(source_fqn, folder)
-        self.save(
-            fqn,
-            CreateEntityTypeEnum.ARTIFACTCOLLECTION,
-            folder_entity(folder, titles, source_fqn),
-        )
-        return fqn
-
-    def register_catalog(self, catalog: Catalog, folder_fqn: str) -> None:
-        """Register a catalog and its HATS tables under its folder."""
-        fqn = child_fqn(folder_fqn, catalog.id)
-        self.save(
-            fqn,
-            CreateEntityTypeEnum.ARTIFACTCOLLECTION,
-            collection_entity(catalog, folder_fqn),
-        )
-        for table in catalog.tables:
-            self.save(
-                child_fqn(fqn, table.name),
-                CreateEntityTypeEnum.ARTIFACT,
-                table_entity(catalog, table, fqn),
-            )
+    def prune(self, fqn: str) -> None:
+        """Delete the descendants of an entity that weren't saved, e.g. catalogs removed from data.lsdb.io."""
+        # amsc-client's search can't filter by parent, so call the API it wraps.
+        response = search_api.sync_detailed(client=self.client._generated, q="*", parent_fqn=fqn, limit=1000)
+        for child in handle_detailed_response(response).results:
+            child = child_fqn(fqn, child.name)
+            if child in self.saved:
+                self.prune(child)
+            else:
+                self.client.catalog.delete(child)  # Its descendants too.
+                self.counts["delete"] += 1
+                print(f"  {'delete':7} {child}")
 
 
 def register(
@@ -316,7 +307,7 @@ def register(
 ) -> list[tuple[str, str]]:
     """Register the source, every folder and its catalogs. Return the (catalog id, error) of failures."""
     try:
-        source_fqn = registrar.register_source()
+        source_fqn = registrar.save(source_entity(registrar.catalog_fqn))
     except AmscError as e:
         print(f"  FAILED  {one_line(e)}")
         return [(catalog.id, one_line(e)) for catalogs in folders.values() for catalog in catalogs]
@@ -325,14 +316,16 @@ def register(
     for folder, catalogs in folders.items():
         print(f"\n{folder}")
         try:
-            folder_fqn = registrar.register_folder(folder, titles[folder], source_fqn)
+            folder_fqn = registrar.save(folder_entity(folder, titles[folder], source_fqn))
         except AmscError as e:
             failures += [(catalog.id, one_line(e)) for catalog in catalogs]
             print(f"  FAILED  {one_line(e)}")
             continue
         for catalog in catalogs:
             try:
-                registrar.register_catalog(catalog, folder_fqn)
+                catalog_fqn = registrar.save(collection_entity(catalog, folder_fqn))
+                for table in catalog.tables:
+                    registrar.save(table_entity(catalog, table, catalog_fqn))
             except AmscError as e:
                 failures.append((catalog.id, one_line(e)))
                 print(f"  FAILED  {catalog.id}: {one_line(e)}")
@@ -410,11 +403,19 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--update", action="store_true", help="update entities that exist")
     parser.add_argument(
+        "--prune",
+        action="store_true",
+        help="delete entities that are no longer on data.lsdb.io",
+    )
+    parser.add_argument(
         "--dry_run",
         action="store_true",
         help="print what would be registered, and stop",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.prune and (args.only or args.dry_run):
+        parser.error("--prune can't be combined with --only or --dry_run")
+    return args
 
 
 def main() -> None:
@@ -447,6 +448,11 @@ def main() -> None:
     else:
         registrar = Registrar(Client(base_url=args.api, token=token), args.catalog, args.update)
         failures += register(registrar, folders, titles)
+        if args.prune and failures:
+            print("\nNot pruning, because some catalogs failed: it would delete them.")
+        elif args.prune:
+            print("\nPruning")
+            registrar.prune(child_fqn(args.catalog, SOURCE))
         print("\n" + ", ".join(f"{n} {action}" for action, n in sorted(registrar.counts.items())))
 
     print_summary(catalogs, skipped, failures)

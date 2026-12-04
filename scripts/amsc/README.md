@@ -23,7 +23,22 @@ export AMSC_TOKEN=$(<amsc-data-catalog-local>/scripts/get-token.sh)
 python scripts/amsc/populate_amsc.py --dry_run   # print what would be registered
 python scripts/amsc/populate_amsc.py             # register new catalogs
 python scripts/amsc/populate_amsc.py --update    # also update the ones already registered
+python scripts/amsc/populate_amsc.py --update --prune   # and delete the ones no longer on data.lsdb.io
 ```
 
-It reads data.lsdb.io from the same place as `from_catalogs_json.py` (or `--data_dir`), and registers into
-the local AmSC API and `slac-cosmic-hats-repository.slac-cosmic-hats-catalog` by default (or `--api` and `--catalog`). To register some catalogs only, pass their ids with `--only`, comma-separated.
+To refresh after data.lsdb.io changes, pull it first, then run with `--update --prune`. Pruning is skipped if
+any catalog fails to be read or registered, since it would delete it, and it can't be combined with `--only`.
+To register some catalogs only, pass their ids with `--only`, comma-separated.
+
+### Pointing to the production environment
+
+To register into the production AmSC data catalog, instead of the local one, set its API URL and a token it issues:
+
+```
+export AMSC_API=https://api.genesis.american-science-cloud.org/api/current   # or pass --api
+export AMSC_TOKEN=<token>
+python scripts/amsc/populate_amsc.py --update
+```
+
+`get-token.sh` only works locally. A deployed AmSC has an OIDC gateway in front of the API, so use the token
+that environment issues. Be careful with `--prune` there, since it deletes entities.
