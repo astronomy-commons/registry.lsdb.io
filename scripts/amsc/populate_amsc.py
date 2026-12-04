@@ -181,7 +181,7 @@ def source_entity() -> ScientificWork:
         type_=EntityTypeEnum.SCIENTIFICWORK,
         name=SOURCE,
         display_name=HOST,
-        description=f"HATS catalogs hosted on {HOST} by the University of Washington.",
+        description=f"HATS catalogs hosted on {HOST}, at the University of Washington.",
         location=f"https://{HOST}/",
     )
 
@@ -194,7 +194,7 @@ def folder_entity(folder: str, titles: list[str], parent_fqn: str) -> ArtifactCo
         parent_fqn=parent_fqn,
         name=folder,
         display_name=title,
-        description=f"{title} catalogs on {HOST}: {', '.join(titles)}.",
+        description=", ".join(titles),
         location=f"https://{HOST}/{quote(folder, safe='()')}/",
     )
 
@@ -236,7 +236,10 @@ def describe(table: HatsTable, primary: str) -> tuple[str, str]:
             return "margin", f"Margin cache of {primary}"
         radius = f"{float(threshold):g} arcsec"
         return f"margin, {radius}", f"Margin cache of {primary}, {radius}"
-    return f"index on {table.index_column}", f"Index catalog of {primary} on {table.index_column}"
+    return (
+        f"index on {table.index_column}",
+        f"Index catalog of {primary} on {table.index_column}",
+    )
 
 
 def child_fqn(parent: str, name: str) -> str:
