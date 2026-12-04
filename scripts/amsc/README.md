@@ -26,4 +26,4 @@ python scripts/amsc/populate_amsc.py --update    # also update the ones already 
 ```
 
 It reads data.lsdb.io from the same place as `from_catalogs_json.py` (or `--data_dir`), and registers into
-the local AmSC API and `hats-public-repository.hats-public-catalog` by default (or `--api` and `--catalog`). To register some catalogs only, pass their ids with `--only`, comma-separated.
+the local AmSC API and `slac-cosmic-hats-repository.slac-cosmic-hats-catalog` by default (or `--api` and `--catalog`). To register some catalogs only, pass their ids with `--only`, comma-separated.

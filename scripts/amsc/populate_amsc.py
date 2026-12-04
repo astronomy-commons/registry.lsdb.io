@@ -2,7 +2,7 @@
 
 Each catalog is registered under the data.lsdb.io source entry and its data.lsdb.io folder:
 
-    <catalog FQN>                     e.g. hats-public-repository.hats-public-catalog
+    <catalog FQN>                     e.g. slac-cosmic-hats-repository.slac-cosmic-hats-catalog
     └── uw                            scientificWork       data.lsdb.io
         └── <folder>                  artifactCollection   e.g. Gaia
             └── <catalog.json id>     artifactCollection   HATS collection, or standalone catalog
@@ -37,15 +37,8 @@ from amsc_api_autogen.models import (
 from amsc_client import Client
 from amsc_client.core.exceptions import AmscError, NotFoundError
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_DATA_DIR = REPO_ROOT.parent / "data.lsdb.io" / "data"
-DEFAULT_CATALOG = "hats-public-repository.hats-public-catalog"
-DEFAULT_API = "http://localhost:8000/api/current"
-
 HOST = "data.lsdb.io"
 SOURCE = "uw"
-PARQUET = "application/vnd.apache.parquet"
-PROPERTY_FILES = ("hats.properties", "properties")
 
 
 @dataclass
@@ -56,7 +49,7 @@ class HatsTable:
     url: str
     role: Literal["primary", "margin", "index"]
     properties: dict[str, str]
-    index_column: str | None = None
+    index_column: str | None
 
     @property
     def size(self) -> int | None:
@@ -98,15 +91,16 @@ def select_catalogs(data_dir: Path) -> tuple[list[Catalog], Counter]:
             skipped[f"not hosted on {HOST}"] += 1
         else:
             title = info.get("name") or info["id"]
-            catalog = Catalog(
-                folder=path.relative_to(data_dir).parts[0],
-                id=info["id"],
-                title=title,
-                description=info.get("description") or title,
-                url=url.rstrip("/"),
-                margin_url=urls.get("margin_catalog"),
+            catalogs.append(
+                Catalog(
+                    folder=path.relative_to(data_dir).parts[0],
+                    id=info["id"],
+                    title=title,
+                    description=info.get("description") or title,
+                    url=url.rstrip("/"),
+                    margin_url=urls.get("margin_catalog"),
+                )
             )
-            catalogs.append(catalog)
     return catalogs, skipped
 
 
@@ -136,13 +130,12 @@ def read_properties(url: str) -> dict[str, str] | None:
     return properties
 
 
-def read_table(role: str, url: str, index_column: str | None = None) -> HatsTable:
-    """Read the properties of the HATS catalog at url."""
-    for filename in PROPERTY_FILES:
-        properties = read_properties(f"{url}/{filename}")
-        if properties is not None:
-            return HatsTable(url.rsplit("/", 1)[-1], url, role, properties, index_column)
-    raise FileNotFoundError(f"no HATS properties at {url}")
+def read_table(role: str, url: str, index_column: str | None) -> HatsTable:
+    """Read the hats.properties of the HATS catalog at url."""
+    properties = read_properties(f"{url}/hats.properties")
+    if properties is None:
+        raise FileNotFoundError(f"no hats.properties at {url}")
+    return HatsTable(url.rsplit("/", 1)[-1], url, role, properties, index_column)
 
 
 def list_tables(catalog: Catalog) -> list[tuple[str, str, str | None]]:
@@ -228,7 +221,7 @@ def table_entity(catalog: Catalog, table: HatsTable, parent_fqn: str) -> Artifac
         display_name=f"{catalog.title} ({label})",
         description=description,
         location=table.url,
-        format_=PARQUET,
+        format_="application/vnd.apache.parquet",
         size=table.size,
     )
 
@@ -306,9 +299,8 @@ class Registrar:
             collection_entity(catalog, folder_fqn),
         )
         for table in catalog.tables:
-            table_fqn = child_fqn(fqn, table.name)
             self.save(
-                table_fqn,
+                child_fqn(fqn, table.name),
                 CreateEntityTypeEnum.ARTIFACT,
                 table_entity(catalog, table, fqn),
             )
@@ -394,17 +386,17 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--data_dir",
         type=Path,
-        default=DEFAULT_DATA_DIR,
-        help="data directory of data.lsdb.io",
+        default=Path(__file__).resolve().parents[3] / "data.lsdb.io" / "data",
+        help="data directory of data.lsdb.io, by default next to this repository",
     )
     parser.add_argument(
         "--catalog",
-        default=os.environ.get("CATALOG_FQN", DEFAULT_CATALOG),
+        default=os.environ.get("CATALOG_FQN", "slac-cosmic-hats-repository.slac-cosmic-hats-catalog"),
         help="FQN of the AmSC catalog to register into (env CATALOG_FQN)",
     )
     parser.add_argument(
         "--api",
-        default=os.environ.get("AMSC_API", DEFAULT_API),
+        default=os.environ.get("AMSC_API", "http://localhost:8000/api/current"),
         help="AmSC API base URL (env AMSC_API)",
     )
     parser.add_argument(
