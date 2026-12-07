@@ -124,12 +124,14 @@ def read_catalogs(data_dir, report):
 def read_resources(resource_dir):
     """Map the name of each resource in resource_dir, active or deleted, to its metadata."""
     resources = {}
-    for path in sorted(resource_dir.glob("*.xml")):
+    for path in sorted(resource_dir.rglob("*.xml")):
         try:
             root = ElementTree.parse(path).getroot()
         except ElementTree.ParseError as e:
             e.add_note(f"While reading {path}")
             raise
+        if path.stem in resources:
+            raise ValueError(f"Duplicate resource path: {path.stem}")
         resources[path.stem] = {
             "name": path.stem,
             "xml": path.read_text(encoding="utf-8"),
