@@ -1,0 +1,56 @@
+# This workflow will run daily on weekdays at 07:45.
+# It tries to connect to every active resource in the registry,
+# reports whether it is reachable and how long it takes to load.
+
+name: Connectivity Check
+
+on:
+  schedule:
+    - cron: 45 7 * * 1-5
+  workflow_dispatch:
+
+jobs:
+  check-registry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - name: Install dependencies
+        run: |
+          uv pip install --system .
+      - name: List dependencies
+        run: |
+          pip list
+      - name: Check registry - LOOK HERE FOR REPORT
+        run: |
+          python scripts/check_registry_up.py
+
+  notify:
+    needs: check-registry
+    if: ${{ failure() && github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send status to Slack app
+        id: slack
+        uses: slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d  # v4.0.0
+        with:
+          # For posting a rich message using Block Kit
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
+          webhook-type: incoming-webhook
+          payload: |
+            {
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": ":${{ needs.check-registry.result }}: *${{ github.repository }}:* nightly connectivity check (<${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|run #${{ github.run_number }}>)"
+                  }
+                }
+              ]
+            }
