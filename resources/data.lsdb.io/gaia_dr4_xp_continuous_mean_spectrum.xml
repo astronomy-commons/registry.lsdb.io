@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<ri:Resource xmlns=""
+    xmlns:ri="http://www.ivoa.net/xml/RegistryInterface/v1.0"
+    xmlns:vg="http://www.ivoa.net/xml/VORegistry/v1.0"
+    xmlns:vr="http://www.ivoa.net/xml/VOResource/v1.0"
+    xmlns:vs="http://www.ivoa.net/xml/VODataService/v1.1"
+    xmlns:xs="http://www.ivoa.net/xml/SIA/v1.1"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:stc="http://www.ivoa.net/xml/STC/stc-v1.30.xsd"
+    xmlns:xlink="http://www.w3.org/1999/xlink"
+    created="2026-12-07T21:31:09Z"
+    status="active"
+    updated="2026-12-07T21:31:09Z"
+    xsi:type="vs:CatalogService"
+    xsi:schemaLocation="http://www.ivoa.net/xml/VOResource/v1.0 http://www.ivoa.net/xml/VOResource/v1.0 http://www.ivoa.net/xml/VODataService/v1.1 http://www.ivoa.net/xml/VODataService/v1.1 http://www.ivoa.net/xml/SIA/v1.1 http://www.ivoa.net/xml/SIA/v1.1">
+    <title>LINCC Frameworks - UW/Epyc - Gaia DR4 XP continuous mean spectrum</title>
+    <shortName>gaia_dr4_xp_cont</shortName>
+    <identifier>ivo://data.lsdb/uw/gaia_dr4_xp_continuous_mean_spectrum</identifier>
+    <curation>
+        <publisher ivo-id="ivo://data.lsdb">LINCC Frameworks</publisher>
+        <creator>
+            <name>LINCC Frameworks</name>
+            <logo>https://github.com/astronomy-commons/lsdb/blob/main/docs/lincc-logo.png?raw=true</logo>
+        </creator>
+        <date role="Created">2026-12-03T01:07:00Z</date>
+        <contact>
+            <name>LINCC Frameworks Admins</name>
+            <email>delucchi@andrew.cmu.edu</email>
+        </contact>
+    </curation>
+    <content>
+        <subject>surveys</subject>
+        <description>Gaia Data Release 4 BP/RP (XP) continuous mean spectra (XP_CONTINUOUS_MEAN_SPECTRUM table) from the European Space Agency (ESA) Gaia mission, released on 2 December 2026. It has 1,824,229,813 sources, one row per source. Each BP and RP spectrum is given as the coefficients of a basis-function expansion (bp_coefficients with 51 elements, rp_coefficients with 55) with their errors; the other columns describe the fit. The two coefficient correlation columns, bp_coefficient_correlations and rp_coefficient_correlations, are about 90 % of the table's size and are in the separate collection gaia_dr4_xp_continuous_mean_spectrum_correlations. GaiaXPy needs both, so join the two collections on source_id to use it. The input ESA table has no coordinate columns; this HATS catalog adds ra and dec, copied from all_source_astrometry by source_id. The table covers the all-source list, so some of its sources are not in gaia_source. Converted to HATS from the ESA bulk Parquet files, with a 10 arcsec margin and an index on source_id.</description>
+        <referenceURL>https://www.cosmos.esa.int/web/gaia/dr4</referenceURL>
+        <type>Archive</type>
+        <contentLevel>Research</contentLevel>
+    </content>
+    <capability standardID="ivo://ivoa.net/std/hats#hats-1.0">
+        <interface role="std" version="1.0" xsi:type="vs:ParamHTTP">
+            <accessURL>https://data.lsdb.io/hats/gaia_dr4_xp_continuous_mean_spectrum</accessURL>
+        </interface>
+    </capability>
+    <coverage>
+        <waveband>Optical</waveband>
+    </coverage>
+</ri:Resource>
