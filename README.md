@@ -59,7 +59,7 @@ for resource in resources:
 ### Request a resource
 
 Check your resource isn't registered already, then
-[open an issue](https://github.com/astronomy-commons/registry.lsdb.io/issues/new?template=0-general_issue.md)
+[open an issue](https://github.com/astronomy-commons/registry.lsdb.io/issues/new?template=0-add_resource.md)
 with:
 
 | Field               | Required | Description                                                                                                             |
