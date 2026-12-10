@@ -1,8 +1,9 @@
 # This workflow will run daily on weekdays at 07:45.
-# It tries to connect to every active resource in the registry,
-# reports whether it is reachable and how long it takes to load.
+# It checks that the publishing registry at https://registry.lsdb.io/registry is up,
+# answers each OAI-PMH request type with valid XML, and returns the expected errors
+# for bad requests.
 
-name: Connectivity Check
+name: Connectivity check (registry)
 
 on:
   schedule:
@@ -19,7 +20,7 @@ jobs:
         with:
           python-version: "3.14"
       - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
       - name: Install dependencies
         run: |
           uv pip install --system .
@@ -37,7 +38,7 @@ jobs:
     steps:
       - name: Send status to Slack app
         id: slack
-        uses: slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d  # v4.0.0
+        uses: slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa  # v4.1.0
         with:
           # For posting a rich message using Block Kit
           webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
@@ -49,7 +50,7 @@ jobs:
                   "type": "section",
                   "text": {
                     "type": "mrkdwn",
-                    "text": ":${{ needs.check-registry.result }}: *${{ github.repository }}:* nightly connectivity check (<${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|run #${{ github.run_number }}>)"
+                    "text": ":${{ needs.check-registry.result }}: *${{ github.repository }}:* nightly connectivity check (registry) (<${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|run #${{ github.run_number }}>)"
                   }
                 }
               ]

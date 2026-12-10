@@ -122,9 +122,14 @@ On every push to `main`, [`deploy.yml`](.github/workflows/deploy.yml) connects t
 
 ### Validate
 
-- **Connectivity checks:** `python scripts/check_resources.py` loads every active catalog with hats, and fails
-  if any can't be loaded. The [Connectivity Check](.github/workflows/connectivity-checks.yml) workflow
-  also runs it daily at 07:45 UTC, and alerts the team's internal Slack on failure.
-- In the **[RofR validator](<(http://rofr.ivoa.net/regvalidate/)>):** enter
+- **Resource connectivity:** `python scripts/check_resources.py` loads every active catalog with hats, and
+  fails if any can't be loaded. The
+  [Connectivity check (resources)](.github/workflows/connectivity-checks.yml) workflow also runs it every
+  weekday at 07:45 UTC, and alerts the team's internal Slack on failure.
+- **Registry responses:** `python scripts/check_registry_up.py` sends each OAI-PMH request type to
+  `https://registry.lsdb.io/registry`, and fails if any response isn't valid XML or doesn't hold the expected
+  result or error. The [Connectivity check (registry)](.github/workflows/check-registry-up.yml) workflow runs
+  it on the same schedule, and alerts the same Slack channel on failure.
+- In the **[RofR validator](http://rofr.ivoa.net/regvalidate/):** enter
   `https://registry.lsdb.io/registry`, keep "Use built-in schemas" checked, and press "validate". It checks
   OAI-PMH compliance, the IVOA harvesting profile, and every record against VOResource, which should all pass.
